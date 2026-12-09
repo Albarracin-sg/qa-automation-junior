@@ -25,12 +25,13 @@ export const config: WebdriverIO.Config = {
   tsConfigPath: path.join(root, 'tsconfig.json'),
 
   specs: [path.join(here, '../specs/**/*.spec.ts')],
+  // One session at a time: there is only one device behind this suite.
+  // Note: in WebdriverIO 10 this is a config-level option, not a capability
+  // field, so it lives here and not inside the capabilities object.
   maxInstances: 1,
 
   capabilities: [
     {
-      // One session at a time: there is only one device behind this suite.
-      maxInstances: 1,
       platformName: 'Android',
       'appium:automationName': 'UiAutomator2',
       'appium:deviceName': process.env.ANDROID_DEVICE_NAME ?? 'emulator-5554',
