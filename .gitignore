@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Test artifacts and reports
+allure-results/
+allure-report/
+playwright-report/
+test-results/
+api-tests/reports/
+*.xml
+!**/fixtures/*.xml
+logs/
+screenshots/
+videos/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# App binaries (downloaded by scripts/download-app.sh)
+apps/*.apk
+apps/*.ipa
+apps/*.app
+
+# Android
+*.keystore
+*.jks
+local.properties
+
+# Internal work tracking (not part of the deliverable)
+odd/
+
+# Assignment brief (recruiter material, not ours to republish)
+Prueba Tecnica Ingeniero QA Automatizacion Junior*.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
