@@ -22,6 +22,8 @@
   "include": [
     "mobile-tests/**/*.ts",
     "api-tests/**/*.ts",
+    "event-tests/**/*.ts",
+    "shared/**/*.ts",
     "scripts/**/*.ts"
   ],
   "exclude": ["node_modules", "allure-results", "allure-report", "api-tests/reports"]

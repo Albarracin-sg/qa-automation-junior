@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "gps-raw-event",
+  "title": "Raw GPS telemetry event",
+  "description": "Contract for messages published to gps-raw-events. The four fields from the assignment are required; timestamp was added because a raw telemetry event without a time reference cannot be ordered or replayed.",
+  "type": "object",
+  "required": ["vehicleId", "lat", "lng", "speed", "timestamp"],
+  "properties": {
+    "vehicleId": {
+      "type": "string",
+      "pattern": "^VEH-[A-Z0-9]+$"
+    },
+    "lat": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lng": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "speed": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 300
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

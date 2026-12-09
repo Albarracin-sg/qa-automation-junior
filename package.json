@@ -11,13 +11,18 @@
     "doctor": "tsx scripts/doctor.ts",
     "app:download": "bash scripts/download-app.sh",
     "test": "npm run test:api && npm run test:mobile",
+    "test:full": "npm run test:api && npm run test:events && npm run test:mobile",
     "test:api": "playwright test --config api-tests/playwright.config.ts",
+    "test:events": "playwright test --config event-tests/playwright.config.ts",
     "test:mobile": "wdio run mobile-tests/config/wdio.conf.ts",
+    "kafka:up": "docker compose up -d",
+    "kafka:down": "docker compose down -v",
     "report:api": "playwright show-report api-tests/reports/html",
     "report:allure": "allure generate allure-results --clean -o allure-report && allure open allure-report",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@confluentinc/kafka-javascript": "^1.11.1",
     "@playwright/test": "1.65.2",
     "@types/mocha": "10.0.10",
     "@types/node": "^24.0.0",

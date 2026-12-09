@@ -2,11 +2,12 @@ import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 
 /**
- * Thin JSON Schema validator shared by every API spec.
+ * Thin JSON Schema validator shared by the HTTP contract suite and the event
+ * contract suite.
  *
  * Using a real validator (instead of checking a couple of fields by hand) is
- * what turns a smoke test into a contract test: the day the provider changes a
- * type or removes a field, the suite fails with the exact JSON path.
+ * what turns a smoke test into a contract test: the day a provider changes a
+ * type or drops a field, the suite fails with the exact JSON path.
  */
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);

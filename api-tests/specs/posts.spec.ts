@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { validateSchema } from '../config/schema';
+import { validateSchema } from '../../shared/json-schema';
 import createdPostSchema from '../schemas/created-post.schema.json' with { type: 'json' };
 import errorSchema from '../schemas/error.schema.json' with { type: 'json' };
 import postSchema from '../schemas/post.schema.json' with { type: 'json' };
