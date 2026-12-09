@@ -1,0 +1,153 @@
+# Bitácora de Uso de IA
+
+Documento de transparencia: qué herramientas de IA usé, para qué, qué prompts funcionaron y —lo más importante— **dónde la IA se equivocó y cómo lo detecté**.
+
+---
+
+## 1. Herramientas utilizadas
+
+| Herramienta | Para qué |
+|---|---|
+| OpenCode (agente con modelo de lenguaje) | Diagnóstico de entorno, scaffolding del framework, redacción de page objects y JSON Schemas, troubleshooting de Appium |
+| Búsqueda asistida en documentación oficial | Versiones reales de Appium, WebdriverIO, Maestro y Playwright |
+| `gh` CLI (no IA) | Lectura del código fuente del SUT para verificar comportamiento |
+
+**Criterio general:** la IA propuso, yo verifiqué contra el sistema real. Ninguna suposición sobre el SUT se aceptó sin ejecutarla en el emulador o leer el código fuente de la app.
+
+---
+
+## 2. Prompts que realmente ayudaron
+
+### Prompt 1 — Diagnóstico de entorno sin sudo
+
+> "Mi `ANDROID_HOME` apunta a `/opt/android-sdk` que no existe, `sudo` me pide password y tengo KVM disponible. Necesito instalar Android SDK + emulador + platform-tools + build-tools sin privilegios de root y de forma reproducible para que otra persona pueda repetirlo. Dame un script idempotente."
+
+**Resultado:** un `scripts/bootstrap-android.sh` idempotente que instala el SDK en `~/Android/Sdk`, acepta licencias, instala `build-tools` (necesario para `aapt2`) y crea el AVD con RAM limitada a 2 GB. Fue la base del entorno y se convirtió en entregable del repo.
+
+**Por qué funcionó:** el prompt incluía restricciones reales (sin sudo, KVM presente, reproducible) en lugar de pedir "instalá Android".
+
+---
+
+### Prompt 2 — JSON Schema a partir de una respuesta real
+
+> "Esta es la respuesta real de `GET https://dummyjson.com/posts/1`. Generá un JSON Schema draft-07 que valide tipos y campos requeridos, pero **sin** `additionalProperties: false`, porque un campo nuevo del proveedor no debería romper el contrato: solo un tipo cambiado o un campo eliminado."
+
+**Resultado:** `api-tests/schemas/post.schema.json`, usado con AJV. La decisión de no cerrar el schema fue deliberada y está explicada en el README.
+
+**Por qué funcionó:** le pasé el payload real y le di la regla de negocio (qué debe fallar y qué no). Sin eso, la IA tiende a generar schemas demasiado estrictos que fallan por cambios no-breaking.
+
+---
+
+### Prompt 3 — Estructura de Page Object Model
+
+> "Diseñá un POM para estas pantallas: Login, Catalog, ProductDetail, Cart. El header (menú + badge del carrito) se repite en todas, así que debería ser un componente reutilizable. Cada pantalla en su archivo, sin XPath absoluto, con esperas explícitas y sin `sleep`."
+
+**Resultado:** `BasePage` + `HeaderComponent` + cuatro page objects. La separación del header evitó duplicar el acceso al badge del carrito en tres pantallas.
+
+---
+
+## 3. Errores de la IA y cómo los detecté
+
+Estos son casos reales de esta sesión. Los documento con el síntoma exacto porque fueron los que más enseñaron.
+
+### Error 1 — Inventó los accessibility labels a partir de las claves de `strings.xml`
+
+**Qué propuso la IA:**
+```ts
+get menuButton() { return $('~Tap to view menu'); }
+get cartButton() { return $('~Tap to view you cart'); }
+```
+
+**Por qué estaba mal:** la IA leyó los *nombres de las claves* (`tap_to_view_menu`, `tap_to_view_you_cart`) y asumió que el valor era el mismo texto. Los valores reales son **`View menu`** y **`View cart`**.
+
+**Cómo lo detecté:** volqué la jerarquía real con `adb shell uiautomator dump` y leí el atributo `content-desc` de cada nodo. El dump mostró `desc=View menu`, no `desc=Tap to view menu`.
+
+**Corrección:** los selectores quedaron en `$('~View menu')` y `$('~View cart')`.
+
+**Aprendizaje:** una clave semántica en `strings.xml` **no** es el texto que ve el usuario. El `uiautomator dump` es la fuente de verdad, no el código fuente.
+
+---
+
+### Error 2 — Asumió que un login inválido devuelve un error
+
+**Qué propuso la IA:** un caso de prueba "login con usuario y contraseña incorrectos → mensaje de error", que es lo que dicta la intuición.
+
+**Por qué estaba mal:** el login de My Demo App está **mockeado**. Leí `LoginFragment.loginWithEmail()`:
+
+```java
+if (username.isEmpty())            → "Username is required"
+else if (password.isEmpty())       → "Enter Password"
+else if (username.contains("alice@example.com"))
+                                   → "Sorry this user has been locked out."
+else                               → ST.isLogin = true;   // entra siempre
+```
+
+Cualquier usuario no vacío que no sea `alice@example.com` **inicia sesión**. El caso "credenciales inválidas" no existe en este SUT: el test habría fallado y el motivo no sería obvio.
+
+**Cómo lo detecté:** leyendo el código fuente del SUT en GitHub antes de escribir el spec, y después confirmándolo a mano en el emulador (usuario inventado → entra al catálogo).
+
+**Corrección:** los casos negativos se rediseñaron a **campos vacíos** y **usuario bloqueado**, que son los únicos caminos de rechazo reales. El enunciado lo habilita explícitamente (*"credenciales inválidas **o** campos vacíos"*).
+
+---
+
+### Error 3 — Asumió que ambos campos vacíos muestran los dos mensajes a la vez
+
+**Qué propuso la IA:**
+```
+Resultado esperado: Se muestran "Username is required" y "Enter Password".
+```
+
+**Por qué estaba mal:** el código usa `else if`. Con ambos campos vacíos se muestra **solo** `Username is required`; `Enter Password` aparece únicamente cuando el usuario está completo y la contraseña vacía.
+
+**Cómo lo detecté:** ejecuté el flujo en el emulador (`tap` en Login sin datos) y volqué la jerarquía. El dump mostró únicamente `nameErrorTV`.
+
+**Corrección:** el caso se dividió en dos escenarios (TC-02 y TC-02b) y `TEST_CASES.md` se reescribió con el comportamiento real.
+
+---
+
+### Error 4 — Asumió que el título del producto es clickeable
+
+**Qué propuso la IA:** `tapProduct(title)` haciendo click sobre el texto del título.
+
+**Por qué estaba mal:** en el catálogo el nodo clickeable es la **imagen** (`productIV`), no el título. El tap sobre el texto se registra y no navega.
+
+**Cómo lo detecté:** el test no navegaba. Volqué los nodos con `clickable="true"` y vi que el único clickeable de la fila era `productIV`.
+
+**Corrección:** `CatalogPage.openFirstProduct()` selecciona `#productIV` dentro de `#productRV`.
+
+---
+
+### Error 5 — Afirmó algo incorrecto sobre Maestro
+
+**Qué propuso la IA:** "Maestro solo genera JUnit XML; el reporte HTML es más difícil que con Appium".
+
+**Por qué estaba mal:** Maestro soporta `--format html` y `--format html-detailed` de forma nativa. La afirmación era una creencia sin verificar.
+
+**Cómo lo detecté:** consultando la documentación oficial antes de tomar la decisión de framework.
+
+**Corrección:** la comparación se rehizo con el dato correcto. La decisión final (Appium) no se apoyó en esa falsedad, sino en que el rubric premia POM y esperas explícitas.
+
+---
+
+## 4. Qué no delegué a la IA
+
+| Decisión | Por qué la tomé yo |
+|---|---|
+| Priorización de los 10 casos | Requiere juicio sobre impacto de negocio, no generación de texto |
+| Elección de la API (DummyJSON vs Restful-Booker) | El 200 en un caso negativo de Restful-Booker es una trampa que hay que entender, no copiar |
+| Verificación de cada selector | Se validó contra el emulador real, nunca contra la salida del modelo |
+| Contenido del video de sustentación | Es mi explicación, con mi rostro y mi criterio |
+
+---
+
+## 5. Regla de uso que seguí
+
+> **La IA acelera la escritura; no reemplaza la verificación.**
+
+Cada vez que la IA propuso un dato sobre el SUT (un label, un mensaje, un precio, un comportamiento), se verificó con una de estas tres fuentes, en este orden:
+
+1. `adb shell uiautomator dump` sobre la app corriendo.
+2. Código fuente del SUT en GitHub.
+3. Documentación oficial de la herramienta.
+
+Si la fuente contradecía al modelo, ganaba la fuente. Los cinco errores de esta bitácora son la prueba de que ese orden no fue decorativo.
