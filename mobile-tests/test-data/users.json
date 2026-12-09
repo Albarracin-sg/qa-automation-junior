@@ -1,0 +1,18 @@
+{
+  "$comment": "Test accounts printed on the My Demo App login screen. The password is shared by all of them.",
+  "valid": {
+    "username": "bod@example.com",
+    "password": "10203040"
+  },
+  "lockedOut": {
+    "username": "alice@example.com",
+    "password": "10203040",
+    "expectedError": "Sorry this user has been locked out."
+  },
+  "empty": {
+    "username": "",
+    "password": "",
+    "expectedUsernameError": "Username is required",
+    "expectedPasswordError": "Enter Password"
+  }
+}

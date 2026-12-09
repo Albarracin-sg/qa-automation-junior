@@ -1,0 +1,14 @@
+{
+  "$comment": "Catalog expectations captured from the real app (v2.3.0). Prices are rendered with a space after the currency symbol.",
+  "firstProduct": {
+    "title": "Sauce Labs Backpack",
+    "price": "$ 29.99"
+  },
+  "labels": {
+    "catalogTitle": "Products",
+    "cartTitle": "My Cart",
+    "addToCart": "Add to cart",
+    "emptyCart": "No Items",
+    "menuLogin": "Log In"
+  }
+}
