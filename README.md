@@ -10,7 +10,8 @@ Automatización de pruebas para **SauceLabs My Demo App for Android** (Appium + 
 |---|---|---|
 | Mobile | Appium + WebdriverIO + TypeScript | `appium@4.1.0`, `appium-uiautomator2-driver@10.7.1`, `webdriverio@10.2.0` |
 | API | Playwright Test + AJV (JSON Schema) | `@playwright/test@1.65.2`, `ajv@8.20.0` |
-| Reportes | Allure (mobile + API) y Playwright HTML | `allure-commandline@2.46.2` |
+| Eventos (bonus) | Kafka en Docker + cliente oficial de Confluent | `apache/kafka:4.4.0`, `@confluentinc/kafka-javascript@1.11.1` |
+| Reportes | Allure (las tres suites) y Playwright HTML | `allure-commandline@2.46.2` |
 | Runtime | Node.js | **>= 24.22.1** (probado en 24.24.0) |
 
 **¿Por qué Appium + WebdriverIO y no Maestro?**
@@ -38,6 +39,7 @@ Porque `POST /auth/login` con credenciales inválidas devuelve **400** con `{"me
 | Java (JRE/JDK) | >= 17 | `java -version` |
 | Android SDK | platform-tools, platform 31, build-tools 31.0.0, emulator, system-image `android-31;google_apis;x86_64` | `npm run doctor` |
 | Variable `ANDROID_HOME` | ruta al SDK | `echo $ANDROID_HOME` |
+| Docker + Compose | solo para el bonus de Kafka | `docker compose version` |
 
 > **Importante:** Appium necesita `aapt2`, que vive en **build-tools**. Si falta, la sesión falla con `Could not find 'aapt2'`. El script de bootstrap lo instala.
 
@@ -104,6 +106,32 @@ npm test                # API, luego mobile
 npm run report:allure   # un solo reporte con ambas suites
 ```
 
+### Eventos / Kafka (bonus, opcional)
+
+Necesita Docker corriendo. Levanta un Kafka 4.4.0 de un solo nodo en modo KRaft (sin ZooKeeper).
+
+```bash
+npm run kafka:up        # docker compose up -d
+npm run test:events     # publica telemetría GPS y valida que llegue completa
+npm run kafka:down      # baja y borra el volumen
+```
+
+La suite publica en el tópico `gps-raw-events` y valida con un consumidor real:
+
+| Caso | Qué verifica |
+|---|---|
+| TC-11 | Un evento publicado llega **completo** (deep equal) y cumple el JSON Schema |
+| TC-12 | Tres eventos del mismo vehículo conservan el **orden** y cada uno es válido |
+| TC-13 | El contrato **rechaza** telemetría inválida (lat fuera de rango, campo faltante) |
+
+> Si tu Docker CLI apunta a un contexto que no existe (por ejemplo Docker Desktop sin iniciar), usá `DOCKER_CONTEXT=default npm run kafka:up`.
+
+Para correr todo (API + eventos + mobile):
+
+```bash
+npm run test:full
+```
+
 ---
 
 ## 4. Estructura del repositorio
@@ -111,8 +139,7 @@ npm run report:allure   # un solo reporte con ambas suites
 ```
 .
 ├── api-tests/
-│   ├── config/schema.ts          # validador AJV compartido
-│   ├── schemas/                  # JSON Schemas (contratos)
+│   ├── schemas/                  # JSON Schemas (contratos HTTP)
 │   ├── specs/                    # TC-07 .. TC-10
 │   └── playwright.config.ts
 ├── mobile-tests/
@@ -120,11 +147,18 @@ npm run report:allure   # un solo reporte con ambas suites
 │   ├── page-objects/             # una clase por pantalla + BasePage + header
 │   ├── specs/                    # TC-01 .. TC-06
 │   └── test-data/                # users.json / products.json (datos fuera del código)
+├── event-tests/                  # bonus Kafka
+│   ├── config/kafka.ts           # productor, consumidor y creación de tópico
+│   ├── schemas/                  # contrato del evento de telemetría
+│   ├── specs/                    # TC-11 .. TC-13
+│   └── playwright.config.ts
+├── shared/json-schema.ts         # validador AJV compartido por HTTP y eventos
 ├── scripts/
 │   ├── bootstrap-android.sh      # instalación del SDK + AVD
 │   ├── download-app.sh           # descarga del APK oficial
 │   └── doctor.ts                 # preflight del entorno
 ├── apps/                         # APK (git-ignored)
+├── docker-compose.yml            # Kafka 4.4.0 single-node (KRaft)
 ├── .env.example
 ├── TEST_CASES.md                 # casos y priorización
 ├── AI_USAGE.md                   # bitácora de uso de IA
@@ -146,6 +180,10 @@ npm run report:allure   # un solo reporte con ambas suites
 **Cada test es independiente.** `beforeEach` hace `browser.reloadSession()`, que recrea la sesión con `noReset: false`: la app arranca con datos limpios y ningún caso depende del anterior.
 
 **Contratos estrictos pero no frágiles.** Los JSON Schema validan tipos y campos requeridos, pero **no** usan `additionalProperties: false`: un campo nuevo del proveedor es un cambio no-breaking y no debería romper la suite. Un tipo cambiado o un campo eliminado sí.
+
+**Bonus Kafka: cliente oficial, no el histórico.** Usé `@confluentinc/kafka-javascript` (publicado esta semana) en lugar de `kafkajs`, cuyo último release es de 2022 y no está probado contra Kafka 4.x. El tópico se crea por código (`admin.createTopics`) en vez de depender de `auto.create.topics.enable=false`.
+
+**Aislamiento en Kafka.** El tópico es append-only y compartido entre ejecuciones. En vez de borrarlo (destructivo sobre un broker que puede no ser tuyo), cada ejecución usa un `vehicleId` único y un consumer group nuevo con `fromBeginning`. Una corrida anterior no puede satisfacer la aserción de la actual.
 
 ---
 
@@ -179,6 +217,9 @@ Estos no son teóricos: están documentados porque condicionaron el diseño.
 | TC-08 | POST con datos dinámicos | `api-tests/specs/posts.spec.ts` |
 | TC-09 | 404 estructurado | `api-tests/specs/posts.spec.ts` |
 | TC-10 | Login inválido (400) | `api-tests/specs/auth.spec.ts` |
+| TC-11 | Evento Kafka completo y válido | `event-tests/specs/telemetry.spec.ts` |
+| TC-12 | Orden por vehículo preservado | `event-tests/specs/telemetry.spec.ts` |
+| TC-13 | El contrato rechaza telemetría inválida | `event-tests/specs/telemetry.spec.ts` |
 
 ---
 
@@ -187,6 +228,8 @@ Estos no son teóricos: están documentados porque condicionaron el diseño.
 - **DummyJSON no persiste escrituras.** `POST /posts/add` devuelve 201 con el objeto y un `id`, pero un GET posterior no lo recupera. Los tests validan **contrato y status**, no persistencia.
 - **El login de la app es mockeado.** No hay backend de autenticación que probar; el alcance real es validación de formulario y regla de usuario bloqueado.
 - **La capa mobile no corre en GitHub Actions en este repo.** El workflow cubre la suite de API (no requiere emulador). Levantar un emulador en CI es posible con `reactivecircus/android-emulator-runner`, pero excede el alcance de esta entrega y se documenta como mejora.
+- **La suite de eventos requiere Docker.** No forma parte de `npm test` por eso: `npm test` corre con Node y (para mobile) el emulador; `npm run test:full` es el que suma Kafka.
+- **El tópico de Kafka no se limpia entre corridas.** Es deliberado: borrar un tópico es destructivo y el broker podría no ser nuestro. El aislamiento se logra con `vehicleId` único por ejecución.
 - **`swipeUp()` usa coordenadas relativas al tamaño de pantalla**, no absolutas. Funciona en cualquier resolución, pero si la UI del SUT cambia de layout, es lo primero a revisar.
 
 ---
@@ -194,8 +237,9 @@ Estos no son teóricos: están documentados porque condicionaron el diseño.
 ## 9. Resultados esperados
 
 ```
-API:    4 passed
-Mobile: 7 passed
+API:     4 passed
+Events:  3 passed   (requiere Docker)
+Mobile:  7 passed   (requiere emulador)
 ```
 
-Si `npm run doctor` está en verde y el emulador responde, ambas suites corren sin intervención manual.
+Si `npm run doctor` está en verde y el emulador responde, las suites corren sin intervención manual. La suite de eventos necesita además el broker levantado con `npm run kafka:up`.

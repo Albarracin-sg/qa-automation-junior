@@ -129,6 +129,47 @@ Resultado esperado: Se muestran "Username is required" y "Enter Password".
 
 ---
 
+### Error 6 — Aplicó la API de KafkaJS a un cliente que no la implementa igual
+
+**Qué propuso la IA:**
+```ts
+await consumer.subscribe({ topics: [TOPIC], fromBeginning: true });
+```
+
+**Por qué estaba mal:** esa es la firma de **KafkaJS**. El cliente que usé es `@confluentinc/kafka-javascript`, que emula la API de KafkaJS pero con diferencias. Al ejecutarlo:
+
+```
+'fromBeginning' is not supported as a property to 'subscribe',
+but must be passed to the consumer during creation.
+```
+
+**Cómo lo detecté:** la prueba desechable falló con un mensaje explícito del cliente, antes de escribir el test real. Por eso hice un probe de 24 líneas antes de invertir en la suite.
+
+**Corrección:** `kafka.consumer({ kafkaJS: { groupId, fromBeginning: true } })` y `subscribe({ topics })` sin opciones.
+
+**Aprendizaje:** "API compatible" no significa "idéntica". Ante un cliente que emula a otro, la prueba mínima de humo cuesta dos minutos y ahorra una hora de depuración.
+
+---
+
+### Error 7 — Código que funciona en runtime pero no compila
+
+**Qué propuso la IA:** `maxInstances: 1` dentro del objeto de capabilities de WebdriverIO.
+
+**Por qué estaba mal:** en WebdriverIO 10 esa opción dejó de existir en la capability y pasó a ser una opción de configuración raíz. En runtime no rompía —las sesiones se serializaban igual—, pero `npx tsc --noEmit` fallaba:
+
+```
+error TS2353: Object literal may only specify known properties,
+and 'maxInstances' does not exist in type 'RequestedStandaloneCapabilities'
+```
+
+**Cómo lo detecté:** typecheck de `tsc`, no ejecutando los tests. Los tests estaban en verde.
+
+**Corrección:** la opción se movió a la raíz de la configuración, con un comentario que explica por qué vive ahí.
+
+**Aprendizaje:** un test en verde no prueba que el código esté bien tipado. El typecheck es una prueba en sí misma, y es barata.
+
+---
+
 ## 4. Qué no delegué a la IA
 
 | Decisión | Por qué la tomé yo |

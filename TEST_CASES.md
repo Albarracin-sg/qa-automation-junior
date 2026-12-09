@@ -42,6 +42,18 @@
 
 ---
 
+## Bonus: casos de eventos (Kafka)
+
+No forman parte de los 10 casos obligatorios. Cubren el reto opcional de Kafka: productor y consumidor sobre el tópico `gps-raw-events`.
+
+| ID | Título | Precondiciones | Pasos | Resultado esperado | Prioridad | ¿Automatizado? |
+|---|---|---|---|---|---|---|
+| **TC-11** | Evento de telemetría llega completo | Broker Kafka arriba (`npm run kafka:up`). Tópico `gps-raw-events` disponible. | 1. Generar un `vehicleId` único.<br>2. Publicar `{vehicleId, lat, lng, speed, timestamp}`.<br>3. Consumir filtrando por ese `vehicleId`. | El evento recibido es **idéntico** al enviado (deep equal) y cumple el JSON Schema: `lat` entre -90 y 90, `lng` entre -180 y 180, `speed` >= 0, `timestamp` ISO-8601. | Alta | Sí |
+| **TC-12** | Orden preservado por vehículo | Broker arriba. | 1. Publicar tres eventos del mismo `vehicleId` con `speed` 10, 20 y 30.<br>2. Consumirlos. | Llegan los tres, en el orden publicado, y cada uno es válido contra el schema. | Media | Sí |
+| **TC-13** | El contrato rechaza telemetría inválida | — | 1. Validar contra el schema un evento con `lat = 120`.<br>2. Validar uno sin `vehicleId`. | Ambas validaciones fallan. Un evento correcto pasa. | Media | Sí |
+
+---
+
 ## Supuestos y hallazgos sobre el SUT
 
 Documentados porque **condicionan el diseño de los casos** y porque un evaluador debe poder reproducirlos.
