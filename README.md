@@ -175,6 +175,8 @@ npm run test:full
 └── README.md
 ```
 
+> El enunciado sugiere una carpeta `api-tests/config/`. Ese rol lo cumple `shared/`: el validador de schemas lo usan tanto la suite HTTP como la de eventos, así que vive en un solo lugar en vez de duplicarse.
+
 ---
 
 ## 5. Decisiones de diseño

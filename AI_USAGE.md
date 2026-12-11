@@ -170,6 +170,30 @@ and 'maxInstances' does not exist in type 'RequestedStandaloneCapabilities'
 
 ---
 
+### Error 8 — Puso una variable que depende del shell dentro de un `.env`
+
+**Qué propuso la IA:** incluir en `.env.example` estas líneas:
+```
+ANDROID_HOME=$HOME/Android/Sdk
+ANDROID_SDK_ROOT=$HOME/Android/Sdk
+```
+
+**Por qué estaba mal:** `dotenv` **no expande variables**. Guarda el string literal. Lo verifiqué:
+
+```
+{"ANDROID_HOME":"$HOME/Android/Sdk"}
+```
+
+Si alguien copiaba `.env.example` a `.env`, `ANDROID_HOME` apuntaba a un directorio llamado literalmente `$HOME/Android/Sdk`, y el script `doctor` fallaba con "does not exist". El escenario más probable —el evaluador siguiendo el README— era justo el que rompía.
+
+**Cómo lo detecté:** auditoría de cumplimiento del README, no un test. Los tests pasaban porque en mi sesión `ANDROID_HOME` venía exportado del shell y `dotenv` no sobreescribe variables ya definidas.
+
+**Corrección:** `ANDROID_HOME` se fue del `.env.example`, con un comentario que explica por qué debe exportarse desde el shell.
+
+**Aprendizaje:** un archivo de ejemplo que *parece* funcionar pero rompe el camino documentado es peor que no tenerlo. Y los tests en verde no cubren al que sigue el README desde cero.
+
+---
+
 ## 4. Qué no delegué a la IA
 
 | Decisión | Por qué la tomé yo |

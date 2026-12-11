@@ -40,8 +40,14 @@ export const config: WebdriverIO.Config = {
       // The launcher is SplashActivity, which finishes in milliseconds and hands
       // over to MainActivity. Without appWaitActivity, Appium waits for an
       // activity that is already gone and fails with "never started".
-      'appium:appActivity': 'com.saucelabs.mydemoapp.android.view.activities.SplashActivity',
-      'appium:appWaitActivity': 'com.saucelabs.mydemoapp.android.view.activities.MainActivity',
+      'appium:appPackage':
+        process.env.ANDROID_APP_PACKAGE ?? 'com.saucelabs.mydemoapp.android',
+      'appium:appActivity':
+        process.env.ANDROID_APP_ACTIVITY ??
+        'com.saucelabs.mydemoapp.android.view.activities.SplashActivity',
+      'appium:appWaitActivity':
+        process.env.ANDROID_APP_WAIT_ACTIVITY ??
+        'com.saucelabs.mydemoapp.android.view.activities.MainActivity',
       'appium:autoGrantPermissions': true,
       'appium:noReset': false,
       'appium:newCommandTimeout': 120,
