@@ -111,8 +111,8 @@ npm run report:allure   # un solo reporte con todas las suites
 | Reporte | Comando | Qué contiene |
 |---|---|---|
 | Playwright HTML | `npm run report:api` | **Solo la suite de API** (4 tests) |
-| Allure | `npm run report:allure` | **Todas las suites juntas** (API + mobile + eventos) |
-| Allure single-file | `npm run report:single` | Un único HTML autocontenido con todo (11 tests), listo para adjuntar o imprimir a PDF |
+| Allure | `npm run report:allure` | Todas las suites ejecutadas: **11 tests** con `npm test`, **14** con `npm run test:full` |
+| Allure single-file | `npm run report:single` | Un único HTML autocontenido, listo para adjuntar o imprimir a PDF |
 
 > `npm test` y `npm run test:full` limpian `allure-results` antes de arrancar. Si corrés una suite suelta varias veces, los resultados se acumulan y el reporte muestra duplicados: `npm run clean:results` lo resuelve.
 
@@ -224,7 +224,7 @@ Estos no son teóricos: están documentados porque condicionaron el diseño.
 | El badge del carrito está **`View.GONE`** con carrito vacío | La aserción "badge vacío" fallaba por elemento inexistente | `getCartBadgeCount()` devuelve `null` cuando no está visible |
 | Falta `aapt2` en el SDK | `Could not find 'aapt2'` al crear la sesión | `build-tools;31.0.0` en el bootstrap + chequeo en `doctor` |
 | `SplashActivity` dura milisegundos | `SplashActivity never started` | `appActivity` + `appWaitActivity: MainActivity` en las capabilities |
-| Tres workers contra un solo emulador | Sesiones concurrentes que se pisan | `maxInstances: 1` **dentro** de la capability |
+| Tres workers contra un solo emulador | Sesiones concurrentes que se pisan | `maxInstances: 1` en el nivel raíz de la configuración de WebdriverIO |
 
 ---
 
