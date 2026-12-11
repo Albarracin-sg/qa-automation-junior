@@ -142,6 +142,19 @@ Para correr todo (API + eventos + mobile):
 npm run test:full
 ```
 
+### Comandos útiles
+
+```bash
+npm run typecheck        # chequeo de tipos sin ejecutar tests (tsc --noEmit)
+
+# Un solo archivo de tests (útil para depurar)
+npx playwright test --config api-tests/playwright.config.ts api-tests/specs/auth.spec.ts
+npx wdio run mobile-tests/config/wdio.conf.ts --spec mobile-tests/specs/login.spec.ts
+
+# Un solo test por nombre
+npx playwright test --config api-tests/playwright.config.ts -g "TC-09"
+```
+
 ---
 
 ## 4. Estructura del repositorio
