@@ -102,9 +102,18 @@ $ANDROID_HOME/emulator/emulator -avd qa_android_31 -no-window -no-audio -gpu swi
 ### Todo junto + reporte unificado
 
 ```bash
-npm test                # API, luego mobile
-npm run report:allure   # un solo reporte con ambas suites
+npm test                # limpia resultados viejos, corre API y luego mobile
+npm run report:allure   # un solo reporte con todas las suites
 ```
+
+**Qué reporte mirar:**
+
+| Reporte | Comando | Qué contiene |
+|---|---|---|
+| Playwright HTML | `npm run report:api` | **Solo la suite de API** (4 tests) |
+| Allure | `npm run report:allure` | **Todas las suites juntas** (API + mobile + eventos) |
+
+> `npm test` y `npm run test:full` limpian `allure-results` antes de arrancar. Si corrés una suite suelta varias veces, los resultados se acumulan y el reporte muestra duplicados: `npm run clean:results` lo resuelve.
 
 ### Eventos / Kafka (bonus, opcional)
 

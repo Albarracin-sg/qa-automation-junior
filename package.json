@@ -10,8 +10,9 @@
   "scripts": {
     "doctor": "tsx scripts/doctor.ts",
     "app:download": "bash scripts/download-app.sh",
-    "test": "npm run test:api && npm run test:mobile",
-    "test:full": "npm run test:api && npm run test:events && npm run test:mobile",
+    "clean:results": "node -e \"const fs=require('fs');for(const d of ['allure-results','allure-report','api-tests/reports','event-tests/reports'])fs.rmSync(d,{recursive:true,force:true})\"",
+    "test": "npm run clean:results && npm run test:api && npm run test:mobile",
+    "test:full": "npm run clean:results && npm run test:api && npm run test:events && npm run test:mobile",
     "test:api": "playwright test --config api-tests/playwright.config.ts",
     "test:events": "playwright test --config event-tests/playwright.config.ts",
     "test:mobile": "wdio run mobile-tests/config/wdio.conf.ts",
