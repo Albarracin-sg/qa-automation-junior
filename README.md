@@ -112,6 +112,7 @@ npm run report:allure   # un solo reporte con todas las suites
 |---|---|---|
 | Playwright HTML | `npm run report:api` | **Solo la suite de API** (4 tests) |
 | Allure | `npm run report:allure` | **Todas las suites juntas** (API + mobile + eventos) |
+| Allure single-file | `npm run report:single` | Un único HTML autocontenido con todo (11 tests), listo para adjuntar o imprimir a PDF |
 
 > `npm test` y `npm run test:full` limpian `allure-results` antes de arrancar. Si corrés una suite suelta varias veces, los resultados se acumulan y el reporte muestra duplicados: `npm run clean:results` lo resuelve.
 
