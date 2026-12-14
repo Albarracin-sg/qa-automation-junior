@@ -116,6 +116,8 @@ npm run report:allure   # un solo reporte con todas las suites
 
 > `npm test` y `npm run test:full` limpian `allure-results` antes de arrancar. Si corrés una suite suelta varias veces, los resultados se acumulan y el reporte muestra duplicados: `npm run clean:results` lo resuelve.
 
+**Video por test (mobile):** cada test graba la pantalla del emulador con Appium (`startRecordingScreen`, 2 Mbps) y adjunta el `.mp4` a su resultado de Allure como `Video | <nombre del test>`. Se reproduce desde el detalle de cada test; con `npm run report:single` queda embebido en el único HTML. La grabación es best-effort: si el backend de `screenrecord` falla, el test corre igual y avisa por consola.
+
 ### Eventos / Kafka (bonus, opcional)
 
 Necesita Docker corriendo. Levanta un Kafka 4.4.0 de un solo nodo en modo KRaft (sin ZooKeeper).

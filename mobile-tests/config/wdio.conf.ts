@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import allureReporter from '@wdio/allure-reporter';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -8,6 +9,9 @@ const root = path.resolve(here, '../..');
 dotenv.config({ path: path.join(root, '.env') });
 
 const appPath = path.resolve(root, process.env.ANDROID_APP_PATH ?? './apps/mda-2.3.0-27.apk');
+
+// Tracked per worker process: whether the current test's recording started.
+let recordingActive = false;
 
 /**
  * WebdriverIO + Appium configuration for Android.
@@ -91,4 +95,40 @@ export const config: WebdriverIO.Config = {
   connectionRetryTimeout: 180_000,
   connectionRetryCount: 2,
   logLevel: 'warn',
+
+  // One video per test, attached to its Allure result so the report can be
+  // reviewed without a device. Recording is best-effort: an emulator without
+  // a working screenrecord backend must not fail the suite.
+  async beforeTest() {
+    try {
+      await browser.startRecordingScreen({
+        forceRestart: true,
+        bitRate: 2_000_000,
+        timeLimit: 180,
+      });
+      recordingActive = true;
+    } catch (error) {
+      recordingActive = false;
+      console.warn(`Screen recording unavailable: ${(error as Error).message}`);
+    }
+  },
+
+  async afterTest(test) {
+    if (!recordingActive) {
+      return;
+    }
+    recordingActive = false;
+    try {
+      const video = await browser.stopRecordingScreen();
+      if (video) {
+        allureReporter.addAttachment(
+          `Video | ${test.title}`,
+          Buffer.from(video, 'base64'),
+          'video/mp4',
+        );
+      }
+    } catch (error) {
+      console.warn(`Could not attach screen recording: ${(error as Error).message}`);
+    }
+  },
 };
